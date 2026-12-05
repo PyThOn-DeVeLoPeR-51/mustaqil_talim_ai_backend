@@ -8,6 +8,8 @@ import cv2
 import numpy as np
 
 from app.ai.common.hough import normalize_hough_lines
+from app.ai.common.views import find_views, direction_evidence
+from app.ai.common.sheet_evidence import sheet_evidence
 
 from app.ai.optional.config import CONFIG
 from app.ai.optional.geometry import _smooth_1d, box_area, clip_box, merge_boxes_iter
@@ -374,8 +376,32 @@ def discover_layout(bundle: Dict[str, np.ndarray], cfg: Dict[str, Any] = CONFIG)
     rgb = bundle["rgb"]
     h, w = rgb.shape[:2]
     title_box, tb_info = find_title_block_candidate(bundle, cfg)
+    sheet = sheet_evidence(bundle["bw"])
+    if sheet["title_box"] is not None:
+        title_box = sheet["title_box"]
+        tb_info = {"method": "frame_connected_title_outline"}
     drawing_zone = get_drawing_zone(bundle, title_box, cfg)
-    proj_boxes, proj_infos, grouped = find_projection_candidates(bundle, drawing_zone, cfg)
+    independent, clean = find_views(bundle["bw"], exclude=title_box)
+    # Prefer distinct connected regions when there are at least two plausible views.
+    # Retain the fragmented-view fallback for faint/open contours.
+    if len(independent) >= 2:
+        proj_infos = []
+        for info in independent:
+            x,y,X,Y = info["box"]
+            proj_infos.append({**info, "area_ratio": (X-x)*(Y-y)/max(h*w,1),
+                "fill_ratio": float((clean[y:Y,x:X]>0).mean()),
+                "type": "diag_dominant" if info["spatial_candidate"] else "hv_dominant"})
+        proj_boxes = [i["box"] for i in proj_infos]
+        drawing_zone = (0,0,w,h)
+        grouped = clean
+        detector = "independent_components"
+    else:
+        proj_boxes, proj_infos, grouped = find_projection_candidates(bundle, drawing_zone, cfg)
+        for info in proj_infos:
+            x,y,X,Y=info["box"]
+            info.update(direction_evidence(bundle["bw"][y:Y,x:X]))
+        detector = "legacy_fallback"
+
     meta = {
         "image_shape": [int(h), int(w)],
         "title_block_found": bool(title_box is not None),
@@ -383,6 +409,7 @@ def discover_layout(bundle: Dict[str, np.ndarray], cfg: Dict[str, Any] = CONFIG)
         "title_block_info": tb_info,
         "drawing_zone": [int(v) for v in drawing_zone],
         "projection_count": int(len(proj_boxes)),
+        "detector": detector,
         "projection_types": [str(d["type"]) for d in proj_infos],
     }
     return {

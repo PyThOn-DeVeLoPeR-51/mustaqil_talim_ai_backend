@@ -8,6 +8,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from app.ai.common.dimension_annotations import compare_dimension_annotations
+from app.ai.common.views import align_independent_views, find_views, similarity, without_sheet_border
 from app.ai.etalon.cleanliness import score_cleanliness_4
 from app.ai.etalon.config import MAX_SIDE
 from app.ai.etalon.dimensions import score_dimension_12
@@ -78,14 +80,22 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     run_id = f"etalon_{Path(student_path).stem}_{uuid.uuid4().hex[:8]}"
 
     # base load
-    et_thr = _file_to_thr(reference_path)[1]
-    st_thr = _file_to_thr(student_path)[1]
+    et_rgb, et_thr = _file_to_thr(reference_path)
+    st_rgb, st_thr = _file_to_thr(student_path)
+    from app.ai.etalon.region_compare import evaluate_regions
+    region_result = evaluate_regions(et_rgb, st_rgb, reference_path, student_path, out_dir, run_id)
+    if region_result is not None:
+        return region_result
+    del et_rgb, st_rgb
 
     et_c = crop_to_drawing(et_thr, pad=40)
     st_c = crop_to_drawing(st_thr, pad=40)
     et_r, st_r = resize_to_same(et_c, st_c, max_side=MAX_SIDE)
 
-    st_aligned, _warp = ecc_align(et_r, st_r, iters=900)
+    st_global, _warp = ecc_align(et_r, st_r, iters=150)
+    # Keep independent translation separate from the layout criterion.
+    st_local, matching = align_independent_views(et_r, st_r)
+    st_aligned = st_local if matching["used"] else st_global
     diff_xor = xor_diff(et_r, st_aligned)[0]
     diff_focus = remove_small_components(remove_outer_border(diff_xor, 60), 300)
 
@@ -99,7 +109,7 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     frame3, frame3_dbg = score_frame_titleblock_3(metrics)
 
     # /6 Placement
-    placement6, placement_dbg = score_placement_6(et_r, st_aligned)
+    placement6, placement_dbg = score_placement_6(et_r, st_global)
 
     # /8 Line types
     line8_result = score_line_types_8(et_r, st_aligned)
@@ -128,8 +138,15 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
         step6_total_score = 0.0
 
     # /24 Visible view correctness
+    view_infos, _ = find_views(255 - et_r)
+    spatial = [v for v in view_infos if v["spatial_candidate"]]
     candidate_boxes = auto_projection_boxes_from_etalon(et_r, max_boxes=3)
-    visible_box, visible_box_debug = choose_visible_box_from_etalon(et_r, candidate_boxes)
+    if len(spatial) == 1:
+        visible_box = spatial[0]["box"]
+        visible_box_debug = {"method": "signed_axis_families", "candidates": spatial}
+    else:
+        visible_box, visible_box_debug = choose_visible_box_from_etalon(et_r, candidate_boxes)
+
     step7_roi = build_roi_mask(et_r.shape, visible_box, pad=18)
 
     _, ref_skel, ref_dbg = extract_structure_mask(et_r, roi_mask=step7_roi)
@@ -151,7 +168,7 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     overlay_step7[extra_mask_step7 > 0] = (255, 0, 0)
     overlay_box_step7 = overlay_step7.copy()
     x1, y1, x2, y2 = visible_box
-    cv2.rectangle(overlay_box_step7, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
+    cv2.rectangle(overlay_box_step7, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0) if len(spatial) == 1 else (255, 165, 0), 2)
 
     step7_result = {
         "criterion": "Yaqqol tasvir to'g'riligi",
@@ -195,7 +212,7 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     overlay_step8[extra_mask_step8 > 0] = (255, 0, 0)
     overlay_box_step8 = overlay_step8.copy()
     x1, y1, x2, y2 = visible_box_step8
-    cv2.rectangle(overlay_box_step8, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
+    cv2.rectangle(overlay_box_step8, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0) if len(spatial) == 1 else (255, 165, 0), 2)
 
     step8_result = {
         "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
@@ -206,6 +223,33 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
         "ref_debug": ref_step8_dbg,
         "student_debug": student_step8_dbg,
     }
+
+    # Compare section evidence against the teacher, not against a forced requirement
+    # for hatch marks in every projection. For confident view matches only.
+    if matching["used"]:
+        per_view_sections = []
+        for info in view_infos:
+            if info["spatial_candidate"]:
+                continue
+            x,y,X,Y = info["box"]
+            r = et_r[y:Y,x:X]; t = st_aligned[y:Y,x:X]
+            rh,_,_ = detect_hatch_region(r); th,_,_ = detect_hatch_region(t)
+            if np.array_equal(r,t):
+                q = 1.0
+            elif np.count_nonzero(rh) < 120:
+                q = float(np.count_nonzero(th) < 120) * similarity(255-r,255-t)
+            else:
+                q = score_visible_section_15(rh,th)[0]/15
+            per_view_sections.append(q)
+        if per_view_sections:
+            step6_total_score = round(10 * sum(per_view_sections)/len(per_view_sections), 2)
+            step6_out = {"flags":[q>=.8 for q in per_view_sections],"scores":[10*q/len(per_view_sections) for q in per_view_sections],"total_score":step6_total_score}
+        if len(spatial)==1 and np.count_nonzero(ref_hatch_region)<120 and np.count_nonzero(student_hatch_region)<120:
+            if step7_score>=22:
+                step8_score=15
+                step8_metrics["reference_section_absent"] = True
+                step8_result["score"] = 15
+                step8_result["metrics"]["reference_section_absent"] = True
 
     # /4 Cleanliness
     step9_score, step9_metrics, step9_masks, step9_debug = score_cleanliness_4(et_r, st_aligned)
@@ -222,7 +266,7 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     }
 
 
-    perfect_match_override = _is_perfect_or_near_perfect_match(metrics)
+    perfect_match_override = bool(not matching["used"] and np.array_equal(et_r, st_aligned) and np.count_nonzero(255-et_r)>0 and len(view_infos)>0)
     if perfect_match_override:
         frame3 = 3
         placement6 = 6
@@ -236,6 +280,15 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
         step7_result["score"] = 24
         step8_result["score"] = 15
         step9_result["score"] = 4
+
+    # A frame-only sheet has no drawing construction to score. Do not infer
+    # emptiness merely from a failed view detector.
+    frame_only = not np.any(without_sheet_border(255 - st_thr))
+    if frame_only:
+        placement6 = line8 = dim12 = proj18 = step7_score = step8_score = 0
+        step6_total_score = 0.0
+        student_projections = 0
+        step7_result["score"] = step8_result["score"] = 0
 
     score_rows = [
         ("Ramka + burchak shtampi", frame3, 3),
@@ -252,6 +305,15 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
     total_score = float(sum(row["Ball"] for row in score_table))
     grade_label = overall_grade_label(total_score)
 
+    # A locally aligned difference image is in reference coordinates, so show
+    # detected regions on the original student canvas for the primary preview.
+    if matching["used"]:
+        overlay_diff = cv2.cvtColor(st_r, cv2.COLOR_GRAY2RGB)
+        for m in matching["matches"]:
+            x,y,X,Y = m["student_box"]
+            color = (0,130,0) if m["similarity"] >= .95 else (210,130,0)
+            cv2.rectangle(overlay_diff,(x,y),(X,Y),color,2)
+            cv2.putText(overlay_diff,f'{m["similarity"]:.0%}',(x,max(15,y-4)),cv2.FONT_HERSHEY_SIMPLEX,.5,color,1,cv2.LINE_AA)
     overlay_path = _save_rgb_image(overlay_diff, out_dir / f"{run_id}_diff_overlay.png")
     visible_overlay_path = _save_rgb_image(overlay_box_step7, out_dir / f"{run_id}_visible_overlay.png")
     section_overlay_path = _save_rgb_image(overlay_box_step8, out_dir / f"{run_id}_section_overlay.png")
@@ -263,12 +325,19 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
             "score": float(row["Ball"]),
             "max_score": float(row["Maksimal"]),
             "percent": float(row["Foiz"]),
+            "comment": (f"Vizual tahlil natijasi: {row['Ball']:g}/{row['Maksimal']:g}. "
+                        + ("Moslik dalillari yetarli; mutlaq aniqlik qo‘lda tekshiriladi." if row["Ball"] == row["Maksimal"] else "To‘liq moslik tasdiqlanmadi; tegishli elementlarni o‘qituvchi bilan tekshiring.")
+                        + (" Sonli qiymatlar avtomatik tasdiqlanmagan." if row["Kriteriy"] == "O'lcham qo'yish" else "")),
         }
         for row in score_table
     ]
 
+    dimension_annotations = compare_dimension_annotations(reference_path, student_path)
     details = {
         "mode": "etalon",
+        "scoring_version": "etalon-v2.2-legacy-fallback",
+        "dimension_annotations": dimension_annotations,
+        "reference_projections": sum(not v["spatial_candidate"] for v in view_infos) if view_infos else None,
         "reference_file": str(reference_path),
         "student_file": str(student_path),
         "grade_label": grade_label,
@@ -276,6 +345,10 @@ def evaluate_etalon(reference_path: str, student_path: str, output_dir: str = "a
         "student_projections": student_projections,
         "projection_boxes": projection_boxes,
         "visible_box": tuple(map(int, visible_box_step8)) if visible_box_step8 is not None else None,
+        "view_matching": matching,
+        "overlay_coordinate_system": "student_normalized" if matching["used"] else "globally_aligned",
+        "frame_only": frame_only,
+        "review_required": True,  # fallback: separated-view evidence was insufficient
         "base_metrics": {k: round(v, 4) for k, v in metrics.items()},
         "modules": {
             "frame_titleblock_3": {"score": int(frame3), "max_score": 3, "debug": frame3_dbg},

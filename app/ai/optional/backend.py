@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from app.ai.common.dimension_annotations import read_dimension_annotations
 from app.ai.optional.pipeline import analyze_optional_mode_file, save_optional_artifacts
 
 def _backend_json_safe(value: Any) -> Any:
@@ -28,11 +29,23 @@ def _build_backend_table(final_report: Dict[str, Any]) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     for key, module in final_report.get("modules", {}).items():
         summary = module.get("summary", {}) if isinstance(module, dict) else {}
+        score = float(module.get("score", 0))
+        maximum = float(module.get("max_score", 0))
+        notes = summary.get("errors", [])[:2] or summary.get("warnings", [])[:2]
+        comment = "; ".join(notes) or (
+            "Mezon bo‘yicha yetarli vizual dalillar topildi." if score == maximum
+            else "Mezon bo‘yicha qisman vizual dalillar topildi; to‘liq moslikni tekshirish kerak."
+        )
+        if key == "completeness_arrangement" and summary.get("counts", {}).get("has_isometric"):
+            count=summary["counts"].get("orthographic_count",0)
+            comment=f"{count} ta ortogonal ko‘rinish va yaqqol tasvir aniqlandi." + (" " + "; ".join(notes) if notes else "")
+        if final_report.get("frame_only"):
+            comment = "Ramkadan tashqari baholash uchun chizma geometriyasi aniqlanmadi."
         rows.append({
             "criterion": str(summary.get("criterion", key)),
             "score": float(module.get("score", 0)),
             "max_score": float(module.get("max_score", 0)),
-            "comment": "; ".join(summary.get("errors", [])[:2] or summary.get("warnings", [])[:2]),
+            "comment": comment,
         })
     return rows
 
@@ -52,13 +65,15 @@ def _save_optional_overlay(outputs: Dict[str, Any], output_dir: str | Path, stem
 
     # Draw main roles with labels.
     roles = (role_result.get("roles") or {}) if isinstance(role_result, dict) else {}
-    labels = {"front": "OLD", "top": "UST", "side": "PROFIL", "isometric": "YAQQOL"}
+    labels = {"front": "FRONT", "top": "TOP", "side": "SIDE", "isometric": "3D?"}
+    if role_result.get("meta", {}).get("roles_ambiguous"):
+        labels = {"isometric": "3D?"}
     for role_name, label in labels.items():
         info = roles.get(role_name)
         if isinstance(info, dict) and info.get("box") is not None:
             x1, y1, x2, y2 = [int(v) for v in info["box"]]
-            cv2.rectangle(rgb, (x1, y1), (x2, y2), (255, 0, 0), 2)
-            cv2.putText(rgb, label, (x1 + 5, max(22, y1 + 22)), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 0, 0), 2, cv2.LINE_AA)
+            cv2.rectangle(rgb, (x1, y1), (x2, y2), (0, 100, 210), 2)
+            cv2.putText(rgb, label, (x1 + 5, max(22, y1 + 22)), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 100, 210), 2, cv2.LINE_AA)
 
     path = out_dir / f"optional_{stem}_overlay.png"
     Image.fromarray(rgb.astype(np.uint8)).save(path)
@@ -81,6 +96,7 @@ def evaluate_optional(student_path: str, output_dir: str = "app/uploads/results"
     details = {
         **final_report,
         "file_meta": outputs.get("file_meta", {}),
+        "dimension_annotations": read_dimension_annotations(student_path),
         "artifacts": saved,
         "overlay_path": overlay_path,
     }

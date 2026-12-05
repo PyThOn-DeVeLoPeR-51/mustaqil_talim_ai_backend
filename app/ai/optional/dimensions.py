@@ -145,7 +145,7 @@ def discover_dimension_clusters_in_role(bundle: Dict[str, np.ndarray], role_box:
         for cbox in merged_clusters:
             text_count = sum(1 for tb in text_boxes if _intersects(cbox, tb))
             line_count = sum(1 for lb in line_boxes if _intersects(cbox, lb))
-            strong = ((text_count >= 1 and line_count >= 1) or (text_count >= 2) or (line_count >= 2))
+            strong = text_count >= 1 and line_count >= 1
             if not strong:
                 continue
             gbox = (bx1 + cbox[0], by1 + cbox[1], bx1 + cbox[2], by1 + cbox[3])
@@ -250,7 +250,7 @@ def score_dimensions(role_result: Dict[str, Any], layout_result: Dict[str, Any],
         det["clusters"] = filtered_clusters
         det["cluster_count"] = int(len(filtered_clusters))
         det["strong_cluster_count"] = int(len(filtered_clusters))
-        det["dim_present"] = bool(len(filtered_clusters) > 0 or (det["text_count"] >= 2 and det["line_count"] >= 2))
+        det["dim_present"] = bool(len(filtered_clusters) > 0)
         if det["dim_present"]:
             t_score = min(1.0, det["text_count"] / 8.0)
             l_score = min(1.0, det["line_count"] / 8.0)

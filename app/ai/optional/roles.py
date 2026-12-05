@@ -62,6 +62,11 @@ def choose_isometric_candidate(proj_infos: List[Dict[str, Any]], drawing_zone_bo
             "far_score": far_score,
             "type": info.get("type", "unknown"),
         })
+    if all("spatial_candidate" in i for i in proj_infos):
+        strong = [d for d in candidates if proj_infos[d["index"]]["spatial_candidate"]]
+        if len(strong) != 1:
+            return None, None
+        return strong[0]["index"], strong[0]
     best = sorted(candidates, key=lambda d: d["score"], reverse=True)[0]
     if best["diag_ratio"] < 0.12 and best["type"] != "diag_dominant":
         return None, None
@@ -169,6 +174,26 @@ def analyze_projection_roles(layout_result: Dict[str, Any], cfg: Dict[str, Any] 
         else:
             orth_infos.append(info)
     front_idx, front_meta = choose_front_view(orth_infos, cfg)
+    # Jointly assign 3 distinct orthographic views from width/height and alignment.
+    # First/third angle can be specified by the task; otherwise configuration applies.
+    from itertools import permutations
+    hypotheses = []
+    def ratio(a,b): return min(a,b)/max(a,b,1)
+    for f,t,p in permutations(range(len(orth_infos)),3):
+        a,b,c = [orth_infos[k]["box"] for k in (f,t,p)]
+        ax,ay=b_center(a); bx,by=b_center(b); cx,cy=b_center(c)
+        xov,yov=x_overlap_ratio(a,b),y_overlap_ratio(a,c)
+        if xov<.35 or yov<.35: continue
+        if (by-ay)*(1 if cfg.get("projection_system")=="first_angle" else -1)<=0: continue
+        if abs(by-ay) < .35*min(a[3]-a[1],b[3]-b[1]) or abs(cx-ax)<.35*min(a[2]-a[0],c[2]-c[0]): continue
+        quality=(xov+yov+ratio(a[2]-a[0],b[2]-b[0])+ratio(a[3]-a[1],c[3]-c[1])+ratio(b[3]-b[1],c[2]-c[0]))/5
+        hypotheses.append((quality,f,t,p))
+    hypotheses.sort(reverse=True)
+    joint = hypotheses[0] if hypotheses and hypotheses[0][0]>=.68 else None
+    ambiguous = bool(joint is None or (len(hypotheses)>1 and hypotheses[0][0]-hypotheses[1][0]<.035))
+    if joint is not None:
+        front_idx = joint[1]
+
     front_info = orth_infos[front_idx] if front_idx is not None else None
     remaining_for_top = [info for i, info in enumerate(orth_infos) if i != front_idx]
     top_idx_local, top_meta = assign_top_view(front_info["box"] if front_info else None, remaining_for_top, cfg)
@@ -182,6 +207,8 @@ def analyze_projection_roles(layout_result: Dict[str, Any], cfg: Dict[str, Any] 
         remaining_for_side.append(info)
     side_idx_local, side_meta = assign_side_view(front_info["box"] if front_info else None, remaining_for_side, cfg)
     side_info = remaining_for_side[side_idx_local] if side_idx_local is not None else None
+    if joint is not None:
+        front_info, top_info, side_info = [orth_infos[i] for i in joint[1:]]
     used_boxes = set()
     for item in [front_info, top_info, side_info]:
         if item is not None:
@@ -189,6 +216,8 @@ def analyze_projection_roles(layout_result: Dict[str, Any], cfg: Dict[str, Any] 
     extra_orth = [info for info in orth_infos if tuple(info["box"]) not in used_boxes]
     meta = {
         "projection_count": int(len(proj_infos)),
+        "roles_ambiguous": ambiguous,
+        "role_geometry_score": round(joint[0],4) if joint else None,
         "orthographic_count": int(len(orth_infos)),
         "has_isometric": bool(iso_info is not None),
         "projection_system": str(cfg.get("projection_system", "unknown")),

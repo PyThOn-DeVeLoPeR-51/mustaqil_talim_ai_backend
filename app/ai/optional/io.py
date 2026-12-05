@@ -9,7 +9,7 @@ from typing import Any, Dict, Tuple
 import cv2
 import fitz
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 def resize_keep_ratio(img: np.ndarray, max_side: int = 2200) -> np.ndarray:
     h, w = img.shape[:2]
@@ -27,7 +27,8 @@ def pdf_bytes_to_rgb(pdf_bytes: bytes, dpi: int = 300, page_index: int = 0) -> n
         if not 0 <= page_index < document.page_count:
             raise ValueError("PDF page_index diapazondan tashqarida.")
         page = document.load_page(page_index)
-        pixmap = page.get_pixmap(dpi=dpi, alpha=False)
+        scale = min(dpi / 72.0, 2400 / max(page.rect.width, page.rect.height, 1))
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
         image = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
             pixmap.height,
             pixmap.width,
@@ -40,6 +41,11 @@ def pdf_bytes_to_rgb(pdf_bytes: bytes, dpi: int = 300, page_index: int = 0) -> n
 
 def image_bytes_to_rgb(image_bytes: bytes) -> np.ndarray:
     with Image.open(io.BytesIO(image_bytes)) as image:
+        image = ImageOps.exif_transpose(image)
+        image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
+        if "A" in image.getbands() or "transparency" in image.info:
+            rgba = image.convert("RGBA")
+            image = Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba)
         return np.array(image.convert("RGB"))
 
 
@@ -86,7 +92,7 @@ def edge_map(gray: np.ndarray, canny1: int = 50, canny2: int = 150) -> np.ndarra
 
 def preprocess_bundle(rgb: np.ndarray, cfg: Dict[str, Any]) -> Dict[str, np.ndarray]:
     gray = rgb_to_gray(rgb)
-    gray_norm = normalize_gray(gray)
+    gray_norm = gray  # histogram equalization can amplify JPEG background artifacts
     bw = adaptive_bin(gray_norm, cfg["adaptive_block_size"], cfg["adaptive_c"])
     edges = edge_map(gray_norm, cfg["canny1"], cfg["canny2"])
     return {"rgb": rgb, "gray": gray, "gray_norm": gray_norm, "bw": bw, "edges": edges}

@@ -33,7 +33,7 @@ def _detect_frame_like_mask(bundle: Dict[str, np.ndarray], cfg: Dict[str, Any] =
         near_edge = (x <= edge_margin_x or y <= edge_margin_y or (x + ww) >= (w - edge_margin_x) or (y + hh) >= (h - edge_margin_y))
         long_enough = ((ww / max(1, w) >= cfg["clean_frame_min_span_ratio"]) or (hh / max(1, h) >= cfg["clean_frame_min_span_ratio"]))
         if near_edge and long_enough:
-            frame_mask[y:y + hh, x:x + ww] = 255
+            frame_mask[labels == i] = 255
     if cfg["clean_frame_dilate"] > 0:
         k = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
         frame_mask = cv2.dilate(frame_mask, k, iterations=int(cfg["clean_frame_dilate"]))
@@ -98,16 +98,25 @@ def _measure_border_occupancy(bundle: Dict[str, np.ndarray], cfg: Dict[str, Any]
 def score_cleanliness(bundle: Dict[str, np.ndarray], layout_result: Dict[str, Any], cfg: Dict[str, Any] = CONFIG) -> Dict[str, Any]:
     gray = bundle["gray_norm"]
     sharpness = _measure_sharpness(gray)
-    contrast = _measure_contrast(gray)
+    ink = gray[bundle["bw"]>0]
+    bg = gray[bundle["bw"]==0]
+    contrast = float(np.median(bg)-np.median(ink)) if ink.size and bg.size else 0.
+    # Pixel-level isolated noise (do not erase it before scoring).
+    n,_,stats,_ = cv2.connectedComponentsWithStats(bundle["bw"], connectivity=8)
+    small_noise = float(sum(int(row[4]) for row in stats[1:] if row[4] <= 5)) / max(1,int(np.count_nonzero(bundle["bw"])))
     border_occ = _measure_border_occupancy(bundle, cfg)
     stray = _detect_stray_regions(bundle, layout_result, cfg)
     s_sharp = 3 if sharpness >= cfg["clean_sharp_good"] else 2 if sharpness >= cfg["clean_sharp_mid"] else 1 if sharpness >= cfg["clean_sharp_low"] else 0
     s_contrast = 2 if contrast >= cfg["clean_contrast_good"] else 1 if contrast >= cfg["clean_contrast_mid"] else 0
     sr = stray["stray_ratio"]
     s_bg = 3 if sr <= cfg["clean_stray_ratio_good"] and stray["count"] <= 1 else 2 if sr <= cfg["clean_stray_ratio_mid"] and stray["count"] <= 4 else 1 if sr <= cfg["clean_stray_ratio_bad"] else 0
+    if small_noise > .025:
+        s_bg = min(s_bg, 1)
     s_edge = 2 if border_occ <= cfg["clean_border_occ_good"] else 1 if border_occ <= cfg["clean_border_occ_mid"] else 0
     total = int(min(10, s_sharp + s_contrast + s_bg + s_edge))
     warnings = []
+    if small_noise > .025:
+        warnings.append("Mayda shovqin nuqtalari aniqlandi.")
     if s_sharp <= 1:
         warnings.append("Rasmning aniqligi past yoki biroz xira ko‘rinadi")
     if s_contrast == 0:
@@ -123,7 +132,8 @@ def score_cleanliness(bundle: Dict[str, np.ndarray], layout_result: Dict[str, An
         "subscores": {"sharpness": int(s_sharp), "contrast": int(s_contrast), "background_cleanliness": int(s_bg), "edge_crop_cleanliness": int(s_edge)},
         "metrics": {
             "sharpness_laplacian_var": float(round(sharpness, 4)),
-            "contrast_p95_p5": float(round(contrast, 4)),
+            "contrast_ink_background": float(round(contrast, 4)),
+            "isolated_noise_ratio": round(small_noise,4),
             "border_occupancy": float(round(border_occ, 6)),
             "stray_ratio": float(round(stray["stray_ratio"], 6)),
             "stray_region_count": int(stray["count"]),

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any, Dict
 
 import numpy as np
+
+from app.ai.common.views import without_sheet_border
 from PIL import Image
 
 from app.ai.optional.cleanliness import score_cleanliness
@@ -39,6 +41,13 @@ def run_optional_mode_core(rgb: np.ndarray, task_text: str = "", cfg: Dict[str, 
         layout_result, role_result, score1_result, score2_result,
         score3_result, score4_result, score5_result, score6_result
     )
+    # No geometry beyond an empty sheet border: exclude free task-compliance
+    # points while preserving the locked criterion maxima.
+    if not np.any(without_sheet_border(base_bundle["bw"])):
+        for module in final_report["modules"].values():
+            module["score"] = 0
+            module["summary"]["score"] = 0
+        final_report.update(raw_total=0, final_score_100=0, grade_label="Qoniqarsiz", review_required=True, frame_only=True)
     return {
         "bundle": bundle,
         "norm_result": norm_result,
