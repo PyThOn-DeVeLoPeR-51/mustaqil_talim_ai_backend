@@ -1,0 +1,547 @@
+[
+  {
+    "mode": "etalon",
+    "name": "identical.png",
+    "score": 100.0,
+    "table": [
+      {
+        "criterion": "Ramka + burchak shtampi",
+        "score": 3.0,
+        "max_score": 3.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chizmani to'g'ri joylashtirish",
+        "score": 6.0,
+        "max_score": 6.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chiziq turlari",
+        "score": 8.0,
+        "max_score": 8.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "O'lcham qo'yish",
+        "score": 12.0,
+        "max_score": 12.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalar soni",
+        "score": 18.0,
+        "max_score": 18.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalarda qirqim bajarilganligi",
+        "score": 10.0,
+        "max_score": 10.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Yaqqol tasvir to'g'riligi",
+        "score": 24.0,
+        "max_score": 24.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chizma tozaligi",
+        "score": 4.0,
+        "max_score": 4.0,
+        "percent": 100.0
+      }
+    ],
+    "elapsed": 0.7521177569999509,
+    "previous_score": 100.0
+  },
+  {
+    "mode": "etalon",
+    "name": "shifted.png",
+    "score": 98.0,
+    "table": [
+      {
+        "criterion": "Ramka + burchak shtampi",
+        "score": 2.0,
+        "max_score": 3.0,
+        "percent": 66.67
+      },
+      {
+        "criterion": "Chizmani to'g'ri joylashtirish",
+        "score": 5.0,
+        "max_score": 6.0,
+        "percent": 83.33
+      },
+      {
+        "criterion": "Chiziq turlari",
+        "score": 8.0,
+        "max_score": 8.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "O'lcham qo'yish",
+        "score": 12.0,
+        "max_score": 12.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalar soni",
+        "score": 18.0,
+        "max_score": 18.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalarda qirqim bajarilganligi",
+        "score": 10.0,
+        "max_score": 10.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Yaqqol tasvir to'g'riligi",
+        "score": 24.0,
+        "max_score": 24.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chizma tozaligi",
+        "score": 4.0,
+        "max_score": 4.0,
+        "percent": 100.0
+      }
+    ],
+    "elapsed": 0.8174419310000758,
+    "previous_score": 61.33
+  },
+  {
+    "mode": "etalon",
+    "name": "missing_views.png",
+    "score": 38.33,
+    "table": [
+      {
+        "criterion": "Ramka + burchak shtampi",
+        "score": 2.0,
+        "max_score": 3.0,
+        "percent": 66.67
+      },
+      {
+        "criterion": "Chizmani to'g'ri joylashtirish",
+        "score": 6.0,
+        "max_score": 6.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chiziq turlari",
+        "score": 8.0,
+        "max_score": 8.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "O'lcham qo'yish",
+        "score": 3.0,
+        "max_score": 12.0,
+        "percent": 25.0
+      },
+      {
+        "criterion": "Proyeksiyalar soni",
+        "score": 12.0,
+        "max_score": 18.0,
+        "percent": 66.67
+      },
+      {
+        "criterion": "Proyeksiyalarda qirqim bajarilganligi",
+        "score": 3.33,
+        "max_score": 10.0,
+        "percent": 33.3
+      },
+      {
+        "criterion": "Yaqqol tasvir to'g'riligi",
+        "score": 0.0,
+        "max_score": 24.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
+        "score": 0.0,
+        "max_score": 15.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Chizma tozaligi",
+        "score": 4.0,
+        "max_score": 4.0,
+        "percent": 100.0
+      }
+    ],
+    "elapsed": 0.7778325599999789,
+    "previous_score": 38.33
+  },
+  {
+    "mode": "etalon",
+    "name": "noisy.png",
+    "score": 76.33,
+    "table": [
+      {
+        "criterion": "Ramka + burchak shtampi",
+        "score": 3.0,
+        "max_score": 3.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chizmani to'g'ri joylashtirish",
+        "score": 6.0,
+        "max_score": 6.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Chiziq turlari",
+        "score": 8.0,
+        "max_score": 8.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "O'lcham qo'yish",
+        "score": 12.0,
+        "max_score": 12.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalar soni",
+        "score": 18.0,
+        "max_score": 18.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Proyeksiyalarda qirqim bajarilganligi",
+        "score": 3.33,
+        "max_score": 10.0,
+        "percent": 33.3
+      },
+      {
+        "criterion": "Yaqqol tasvir to'g'riligi",
+        "score": 24.0,
+        "max_score": 24.0,
+        "percent": 100.0
+      },
+      {
+        "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
+        "score": 0.0,
+        "max_score": 15.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Chizma tozaligi",
+        "score": 2.0,
+        "max_score": 4.0,
+        "percent": 50.0
+      }
+    ],
+    "elapsed": 1.0300989939999,
+    "previous_score": 76.33
+  },
+  {
+    "mode": "etalon",
+    "name": "blank_frame.png",
+    "score": 4.0,
+    "table": [
+      {
+        "criterion": "Ramka + burchak shtampi",
+        "score": 0.0,
+        "max_score": 3.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Chizmani to'g'ri joylashtirish",
+        "score": 0.0,
+        "max_score": 6.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Chiziq turlari",
+        "score": 0.0,
+        "max_score": 8.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "O'lcham qo'yish",
+        "score": 0.0,
+        "max_score": 12.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Proyeksiyalar soni",
+        "score": 0.0,
+        "max_score": 18.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Proyeksiyalarda qirqim bajarilganligi",
+        "score": 0.0,
+        "max_score": 10.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Yaqqol tasvir to'g'riligi",
+        "score": 0.0,
+        "max_score": 24.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Yaqqol tasvirda qirqim bajarilganligi",
+        "score": 0.0,
+        "max_score": 15.0,
+        "percent": 0.0
+      },
+      {
+        "criterion": "Chizma tozaligi",
+        "score": 4.0,
+        "max_score": 4.0,
+        "percent": 100.0
+      }
+    ],
+    "elapsed": 0.6717418389998784,
+    "previous_score": 18.0
+  },
+  {
+    "mode": "optional",
+    "name": "identical.png",
+    "score": 88,
+    "table": [
+      {
+        "criterion": "Proyeksiyalar to‘liqligi va joylashuvi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Qirqim va shtrixovka sifati",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "O‘lchamlar mavjudligi va joylashuvi",
+        "score": 7.0,
+        "max_score": 15.0,
+        "comment": "O‘lchamlar faqat bitta ko‘rinishda aniq ko‘rindi"
+      },
+      {
+        "criterion": "Chiziq semantikasi va chizmachilik qoidalari",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Chizma tozaligi va o‘qilishi",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Topshiriq talabiga moslik",
+        "score": 9.0,
+        "max_score": 10.0,
+        "comment": "O‘lcham qo‘yish belgisi bor, lekin faqat bitta ko‘rinishda aniq topildi"
+      }
+    ],
+    "confidence": "high",
+    "elapsed": 0.2662799819997872,
+    "previous_score": 88
+  },
+  {
+    "mode": "optional",
+    "name": "shifted.png",
+    "score": 88,
+    "table": [
+      {
+        "criterion": "Proyeksiyalar to‘liqligi va joylashuvi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Qirqim va shtrixovka sifati",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "O‘lchamlar mavjudligi va joylashuvi",
+        "score": 7.0,
+        "max_score": 15.0,
+        "comment": "O‘lchamlar faqat bitta ko‘rinishda aniq ko‘rindi"
+      },
+      {
+        "criterion": "Chiziq semantikasi va chizmachilik qoidalari",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Chizma tozaligi va o‘qilishi",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Topshiriq talabiga moslik",
+        "score": 9.0,
+        "max_score": 10.0,
+        "comment": "O‘lcham qo‘yish belgisi bor, lekin faqat bitta ko‘rinishda aniq topildi"
+      }
+    ],
+    "confidence": "high",
+    "elapsed": 0.26172279399997933,
+    "previous_score": 88
+  },
+  {
+    "mode": "optional",
+    "name": "missing_views.png",
+    "score": 68,
+    "table": [
+      {
+        "criterion": "Proyeksiyalar to‘liqligi va joylashuvi",
+        "score": 8.0,
+        "max_score": 15.0,
+        "comment": "Bitta asosiy proyeksiya yetishmaydi; Yaqqol tasvir topilmadi"
+      },
+      {
+        "criterion": "Qirqim va shtrixovka sifati",
+        "score": 9.0,
+        "max_score": 10.0,
+        "comment": "Shtrixovka qamrovi juda kichik yoki juda katta ko‘rinadi"
+      },
+      {
+        "criterion": "O‘lchamlar mavjudligi va joylashuvi",
+        "score": 7.0,
+        "max_score": 15.0,
+        "comment": "O‘lchamlar faqat bitta ko‘rinishda aniq ko‘rindi"
+      },
+      {
+        "criterion": "Chiziq semantikasi va chizmachilik qoidalari",
+        "score": 10.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Chizma tozaligi va o‘qilishi",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Topshiriq talabiga moslik",
+        "score": 7.0,
+        "max_score": 10.0,
+        "comment": "Talab qilingan proyeksiyalar soni yetarli emas: kerak=3, topildi=2"
+      }
+    ],
+    "confidence": "low",
+    "elapsed": 0.2301435849999507,
+    "previous_score": 69
+  },
+  {
+    "mode": "optional",
+    "name": "noisy.png",
+    "score": 96,
+    "table": [
+      {
+        "criterion": "Proyeksiyalar to‘liqligi va joylashuvi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Qirqim va shtrixovka sifati",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "O‘lchamlar mavjudligi va joylashuvi",
+        "score": 15.0,
+        "max_score": 15.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Chiziq semantikasi va chizmachilik qoidalari",
+        "score": 14.0,
+        "max_score": 15.0,
+        "comment": "Markaz chiziqlari kuchsiz belgi bilan topildi"
+      },
+      {
+        "criterion": "Chizma tozaligi va o‘qilishi",
+        "score": 8.0,
+        "max_score": 10.0,
+        "comment": "Asosiy zonalardan tashqarida ortiqcha shovqin/kir belgilari mavjud"
+      },
+      {
+        "criterion": "Topshiriq talabiga moslik",
+        "score": 10.0,
+        "max_score": 10.0,
+        "comment": ""
+      }
+    ],
+    "confidence": "high",
+    "elapsed": 0.3114456779999273,
+    "previous_score": 100
+  },
+  {
+    "mode": "optional",
+    "name": "blank_frame.png",
+    "score": 0,
+    "table": [
+      {
+        "criterion": "Proyeksiyalar to‘liqligi va joylashuvi",
+        "score": 0.0,
+        "max_score": 15.0,
+        "comment": "Asosiy proyeksiyalar topilmadi; Yaqqol tasvir topilmadi"
+      },
+      {
+        "criterion": "Qirqim va shtrixovka sifati",
+        "score": 0.0,
+        "max_score": 10.0,
+        "comment": "Qirqim yoki shtrixovka topilmadi. Keyingi modul qirqim talab qilingan-qilinmaganini tekshiradi."
+      },
+      {
+        "criterion": "O‘lchamlar mavjudligi va joylashuvi",
+        "score": 0.0,
+        "max_score": 15.0,
+        "comment": "Asosiy ko‘rinishlar atrofida o‘lcham belgi topilmadi"
+      },
+      {
+        "criterion": "Chiziq semantikasi va chizmachilik qoidalari",
+        "score": 0.0,
+        "max_score": 15.0,
+        "comment": "Asosiy kontur chiziqlari belgi topilmadi"
+      },
+      {
+        "criterion": "Chizma tozaligi va o‘qilishi",
+        "score": 0.0,
+        "max_score": 10.0,
+        "comment": ""
+      },
+      {
+        "criterion": "Topshiriq talabiga moslik",
+        "score": 0.0,
+        "max_score": 10.0,
+        "comment": "Talab qilingan proyeksiyalar soni yetarli emas: kerak=3, topildi=0; Topshiriqda o‘lcham qo‘yish talab qilingan, lekin o‘lcham qo‘yish belgisi topilmadi"
+      }
+    ],
+    "confidence": "low",
+    "elapsed": 0.19908426599999984,
+    "previous_score": 16
+  }
+]

@@ -28,7 +28,7 @@ def score_view_count(orthographic_count: int, required_count: int = 3, max_score
 def score_isometric_presence(has_isometric: bool, required: bool = True, max_score: int = 2) -> Tuple[int, List[str]]:
     if not required:
         return max_score, []
-    return (max_score, []) if has_isometric else (0, ["Yaqqol tasvir topilmadi"])
+    return (max_score, []) if has_isometric else (0, ["Yaqqol tasvir roli ishonchli tasdiqlanmadi; o‘qituvchi tekshiruvi kerak"])
 
 
 def score_role_presence(front_box, top_box, side_box, max_score: int = 3) -> Tuple[int, List[str]]:

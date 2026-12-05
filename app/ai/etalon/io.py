@@ -7,10 +7,16 @@ import io
 import cv2
 import fitz
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 def read_image_from_upload(uploaded_bytes: bytes) -> np.ndarray:
     with Image.open(io.BytesIO(uploaded_bytes)) as image:
+        image = ImageOps.exif_transpose(image)
+        image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
+        if "A" in image.getbands() or "transparency" in image.info:
+            rgba = image.convert("RGBA")
+            bg = Image.new("RGBA", rgba.size, "white")
+            image = Image.alpha_composite(bg, rgba)
         return np.array(image.convert("RGB"))
 
 
@@ -19,6 +25,7 @@ def read_first_page_pdf_as_image(pdf_bytes: bytes, zoom: float = 2.5) -> np.ndar
         if document.page_count < 1:
             raise ValueError("PDF sahifalari topilmadi.")
         page = document.load_page(0)
+        zoom = min(zoom, 2400 / max(page.rect.width, page.rect.height, 1))
         matrix = fitz.Matrix(zoom, zoom)
         pixmap = page.get_pixmap(matrix=matrix, alpha=False)
         png_bytes = pixmap.tobytes("png")
@@ -86,16 +93,18 @@ def resize_to_same(a: np.ndarray, b: np.ndarray, max_side: int = 1200):
 
 
 def ecc_align(et_thr: np.ndarray, st_thr: np.ndarray, iters=900, eps=1e-6):
+    if np.array_equal(et_thr, st_thr):
+        return st_thr, None
     et = (255 - et_thr).astype(np.float32) / 255.0
     st = (255 - st_thr).astype(np.float32) / 255.0
     warp = np.eye(2, 3, dtype=np.float32)
     criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, iters, eps)
     try:
-        _, warp = cv2.findTransformECC(et, st, warp, cv2.MOTION_AFFINE, criteria, None, 1)
+        _, warp = cv2.findTransformECC(et, st, warp, cv2.MOTION_EUCLIDEAN, criteria, None, 1)
     except cv2.error:
         return st_thr, None
     h, w = et_thr.shape[:2]
-    aligned = cv2.warpAffine(st_thr, warp, (w, h), flags=cv2.INTER_LINEAR, borderValue=255)
+    aligned = cv2.warpAffine(st_thr, warp, (w, h), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderValue=255)
     return aligned, warp
 
 

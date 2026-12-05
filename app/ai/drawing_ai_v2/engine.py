@@ -25,7 +25,7 @@ from app.ai.drawing_ai_v2.normalization import (
 from app.ai.drawing_ai_v2.validation import ValidationLimits, validate_drawing_file
 
 
-ENGINE_VERSION = "drawing-ai-v2.0.0"
+ENGINE_VERSION = "drawing-ai-v2.2.0"
 
 
 class DrawingEvaluationEngine:
@@ -69,7 +69,7 @@ class DrawingEvaluationEngine:
         validate_score_consistency(request.mode, result)
 
         scoring_version = (
-            "etalon-v1-locked"
+            str(result.details.get("scoring_version") or "etalon-v2.2-legacy-fallback")
             if request.mode is EvaluationMode.ETALON
             else str(result.details.get("scoring_version") or "optional-v1-locked")
         )

@@ -72,7 +72,7 @@ def assess_layout_reliability(layout_result: Dict[str, Any], role_result: Dict[s
         warnings.append("Asosiy proyeksiya rollari soni odatdagidan ko‘p.")
         score -= 0.15
     if not has_isometric:
-        warnings.append("Yaqqol tasvir aniqlanmadi.")
+        warnings.append("Yaqqol tasvir roli ishonchli tasdiqlanmadi.")
         score -= 0.10
     if not title_found:
         warnings.append("Asosiy yozuv jadvali topilmadi.")
@@ -88,6 +88,9 @@ def assess_layout_reliability(layout_result: Dict[str, Any], role_result: Dict[s
                 warnings.append("Bitta proyeksiya ramkasi juda katta; bir nechta ko‘rinish qo‘shilib ketgan bo‘lishi mumkin.")
                 score -= 0.20
 
+    if role_result["meta"].get("roles_ambiguous"):
+        warnings.append("Proyeksiya nomlari noaniq; o‘qituvchi tekshiruvi kerak.")
+        score = min(score, .59)
     score = max(0.0, min(1.0, score))
     label = "high" if score >= 0.80 else "medium" if score >= 0.60 else "low"
     return {"confidence_score": round(score, 4), "confidence_label": label, "warnings": warnings}
@@ -123,13 +126,14 @@ def build_final_report(
     warnings = list(dict.fromkeys(warnings))
     report = {
         "mode": "optional",
-        "scoring_version": "v1-prototype",
+        "scoring_version": "optional-v2.2-view-evidence",
         "raw_total": int(raw_total),
         "raw_max": int(raw_max),
         "final_score_100": int(final_score_100),
         "grade_label": _band_label(final_score_100),
         "confidence_score": reliability["confidence_score"],
         "confidence_label": reliability["confidence_label"],
+        "review_required": reliability["confidence_label"] == "low",
         "layout_meta": layout_result.get("meta", {}),
         "role_meta": role_result.get("meta", {}),
         "modules": modules,

@@ -34,6 +34,8 @@ def parse_task_requirements(task_text: str, cfg: Dict[str, Any] = CONFIG) -> Dic
         req["requires_section"] = True
     if any(k in text for k in ["o'lcham", "o‘lcham", "olcham", "razmer", "размер", "dimension", "dimensions"]):
         req["requires_dimensions"] = True
+    if not isinstance(req["required_views"], int) or not 1 <= req["required_views"] <= 12:
+        req["required_views"] = None
     if req["required_views"] is None:
         req["required_views"] = int(cfg["task_default_required_views"])
     if req["requires_isometric"] is None:
@@ -56,7 +58,7 @@ def score_task_compliance(task_text: str, role_result: Dict[str, Any], score2_re
     required_views = int(req["required_views"])
     if orth_count >= required_views:
         s_views, views_ok = 4, True
-    elif orth_count == required_views - 1:
+    elif orth_count > 0 and orth_count == required_views - 1:
         s_views, views_ok = 2, False
     else:
         s_views, views_ok = 0, False
